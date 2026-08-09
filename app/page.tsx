@@ -168,29 +168,24 @@ export default function WSCDRegistry() {
   }
 
   const fetchDancerData = async (wscid: number) => {
-    console.log("[v0] Fetching dancer data for WSCID:", wscid)
     setLoading(true)
     setError("")
 
     try {
-      const response = await fetch("/api/dancer", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ wscid }),
-      })
+      // A GET, so the answer can be cached by the edge and by the browser.
+      // As a POST every lookup travelled all the way to the registry, even for
+      // a dancer somebody else had looked up seconds earlier.
+      const response = await fetch(`/api/dancer?wscid=${encodeURIComponent(wscid)}`)
 
       if (!response.ok) {
         throw new Error("Failed to fetch dancer data")
       }
 
       const data = await response.json()
-      console.log("[v0] Received dancer data:", data)
       setSelectedDancer(data)
       setShowSuggestions(false)
     } catch (err) {
-      setError("Failed to load dancer information. Please try again.")
+      setError("Could not load that dancer's record. Please try again.")
       console.error("Error fetching dancer data:", err)
     } finally {
       setLoading(false)
