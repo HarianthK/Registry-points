@@ -3,7 +3,7 @@ import type { Metadata } from "next"
 import { Inter, JetBrains_Mono } from "next/font/google"
 import { Analytics } from "@vercel/analytics/next"
 import { Suspense } from "react"
-import { PixelDancers } from "@/components/pixel-dancers"
+import { SlotTrails } from "@/components/slot-trails"
 import "./globals.css"
 
 const inter = Inter({
@@ -17,10 +17,9 @@ const jetbrainsMono = JetBrains_Mono({
 })
 
 export const metadata: Metadata = {
-  title: "WSDC Registry - World Swing Dance Council Points Lookup",
+  title: "WSDC Registry — points, divisions and competition history",
   description:
     "Search and view World Swing Dance Council registry points and competition history for registered dancers.",
-  generator: "v0.app",
 }
 
 export default function RootLayout({
@@ -31,7 +30,7 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body className={`font-sans ${inter.variable} ${jetbrainsMono.variable}`}>
-        <PixelDancers />
+        <SlotTrails />
         <Suspense fallback={null}>{children}</Suspense>
         <Analytics />
       </body>
