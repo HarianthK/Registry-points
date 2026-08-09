@@ -239,7 +239,8 @@ export default function WSCDRegistry() {
   }
 
   return (
-    <div className="min-h-screen bg-background relative overflow-hidden">
+    // No background here — body carries it, so the dancers behind can show through.
+    <div className="min-h-screen relative overflow-hidden">
       <div className="absolute inset-0 overflow-hidden pointer-events-none">
         <div className="absolute top-20 left-10 w-32 h-32 bg-primary/10 rounded-full blur-3xl animate-float"></div>
         <div className="absolute top-40 right-20 w-24 h-24 bg-secondary/10 rounded-full blur-2xl animate-bounce-subtle"></div>
