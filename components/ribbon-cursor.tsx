@@ -17,7 +17,9 @@ export function RibbonCursor() {
   if (!enabled) return null
 
   return (
-    <div aria-hidden className="pointer-events-none fixed inset-0 z-50">
+    // Below the content, not above it. At z-50 the ribbons drew straight across
+    // the chart and obscured the lines they were meant to decorate.
+    <div aria-hidden className="pointer-events-none fixed inset-0 z-0">
       {/* Restrained on purpose — there's already a strong effect behind the
           page, and two loud ones fight each other. */}
       <RibbonTrails

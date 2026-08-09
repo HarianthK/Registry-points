@@ -6,6 +6,7 @@ import { Search, Moon, Sun } from "lucide-react"
 import { Scoreboard } from "@/components/scoreboard"
 import { ShareCard } from "@/components/share-card"
 import { DancerName } from "@/components/dancer-name"
+import { Comparison, type LoadedDancer } from "@/components/comparison"
 import { divisionName } from "@/lib/divisions"
 
 type AutocompleteResult = { name: string; wscid: number }
@@ -48,6 +49,7 @@ export default function WSDCRegistry() {
   const [error, setError] = useState("")
   const [darkMode, setDarkMode] = useState(true)
   const searchRef = useRef<HTMLDivElement>(null)
+  const [roster, setRoster] = useState<LoadedDancer[]>([])
   const lastChosen = useRef("")
 
   useEffect(() => {
@@ -92,7 +94,12 @@ export default function WSDCRegistry() {
     try {
       const response = await fetch(`/api/dancer?wscid=${encodeURIComponent(wscid)}`)
       if (!response.ok) throw new Error("lookup failed")
-      setSelectedDancer(await response.json())
+      const data = await response.json()
+      setSelectedDancer(data)
+      const who = data?.dominate_data?.dancer
+      setRoster([
+        { id: wscid, name: who ? `${who.first_name} ${who.last_name}` : "This dancer", record: data },
+      ])
       setShowSuggestions(false)
     } catch {
       setError("Could not load that dancer's record. Please try again.")
@@ -108,6 +115,17 @@ export default function WSDCRegistry() {
     setSuggestions([])
     setShowSuggestions(false)
     fetchDancer(suggestion.wscid)
+  }
+
+  const addToRoster = async (wscid: number, name: string) => {
+    try {
+      const response = await fetch(`/api/dancer?wscid=${encodeURIComponent(wscid)}`)
+      if (!response.ok) return
+      const record = await response.json()
+      setRoster((prev) => (prev.some((d) => d.id === wscid) ? prev : [...prev, { id: wscid, name, record }]))
+    } catch {
+      // A dancer failing to load shouldn't disturb the ones already charted.
+    }
   }
 
   const onKeyDown = (event: React.KeyboardEvent) => {
@@ -227,6 +245,16 @@ export default function WSDCRegistry() {
                 )}
               </div>
             ))}
+
+            {roster.length > 0 && (
+              <div className="border-t border-border/60 pt-8">
+                <Comparison
+                  dancers={roster}
+                  onAdd={addToRoster}
+                  onRemove={(id) => setRoster((prev) => prev.filter((d) => d.id !== id))}
+                />
+              </div>
+            )}
 
             <p className="font-mono text-[0.7rem] leading-relaxed text-muted-foreground/70">
               Points and eligibility come from the WSDC registry. Thresholds shown are the
