@@ -91,12 +91,14 @@ export function seriesFrom(
   buckets: Bucket[],
   granularity: "month" | "year",
   meta: { id: string; name: string; colour: string },
+  since: Date | null = null,
 ): Series {
   const tally = new Map<string, { points: number; comps: number }>()
 
   for (const comp of competitionsFor(record, role)) {
     const date = parseEventDate(comp.event?.date ?? "")
     if (!date) continue
+    if (since && date < since) continue
     const key = bucketKey(date, granularity)
     const cell = tally.get(key) ?? { points: 0, comps: 0 }
     cell.points += comp.points ?? 0
@@ -120,3 +122,22 @@ export function seriesFrom(
 
 /** Enough hues to stay distinguishable without turning into a rainbow. */
 export const SERIES_COLOURS = ["#f5b544", "#4bb3a5", "#c96a8a", "#7c9cf5", "#9d8ae0"]
+
+export type RangeKey = "12m" | "3y" | "all"
+
+// Defaults to everything: WSDC points never expire, so the career total is the
+// record. A 12-month default hid 82% of the reference dancer's history.
+export const RANGES: { key: RangeKey; label: string; months: number | null }[] = [
+  { key: "12m", label: "12 months", months: 12 },
+  { key: "3y", label: "3 years", months: 36 },
+  { key: "all", label: "All", months: null },
+]
+
+/** Cut-off for a range, or null when everything is wanted. */
+export function rangeStart(key: RangeKey, now = new Date()): Date | null {
+  const months = RANGES.find((r) => r.key === key)?.months
+  if (!months) return null
+  const start = new Date(now)
+  start.setMonth(start.getMonth() - months)
+  return start
+}

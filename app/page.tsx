@@ -223,6 +223,14 @@ export default function WSDCRegistry() {
               </div>
             </div>
 
+            {roster.length > 0 && (
+              <Comparison
+                dancers={roster}
+                onAdd={addToRoster}
+                onRemove={(id) => setRoster((prev) => prev.filter((d) => d.id !== id))}
+              />
+            )}
+
             {dances.map(([dance, levels], index) => (
               <div key={dance}>
                 <h3 className="mb-4 font-mono text-xs uppercase tracking-[0.2em] text-muted-foreground">
@@ -245,16 +253,6 @@ export default function WSDCRegistry() {
                 )}
               </div>
             ))}
-
-            {roster.length > 0 && (
-              <div className="border-t border-border/60 pt-8">
-                <Comparison
-                  dancers={roster}
-                  onAdd={addToRoster}
-                  onRemove={(id) => setRoster((prev) => prev.filter((d) => d.id !== id))}
-                />
-              </div>
-            )}
 
             <p className="font-mono text-[0.7rem] leading-relaxed text-muted-foreground/70">
               Points and eligibility come from the WSDC registry. Thresholds shown are the

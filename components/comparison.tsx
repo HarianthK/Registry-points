@@ -4,11 +4,14 @@ import { useEffect, useMemo, useRef, useState } from "react"
 import { Plus, X } from "lucide-react"
 import { Timeline } from "@/components/timeline"
 import {
+  RANGES,
   SERIES_COLOURS,
   buildAxis,
   competitionsFor,
   parseEventDate,
+  rangeStart,
   seriesFrom,
+  type RangeKey,
   type Role,
   type Series,
 } from "@/lib/timeline"
@@ -31,6 +34,7 @@ export function Comparison({
   const [results, setResults] = useState<{ name: string; wscid: number }[]>([])
   const [open, setOpen] = useState(false)
   const [roles, setRoles] = useState<Role[]>(["leader", "follower"])
+  const [range, setRange] = useState<RangeKey>("all")
   const boxRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -69,29 +73,41 @@ export function Comparison({
     return ROLES.filter((r) => present.has(r))
   }, [dancers])
 
-  const { buckets, granularity, series } = useMemo(() => {
+  const { buckets, granularity, series, hiddenBefore } = useMemo(() => {
     const active = roles.filter((r) => rolesWithData.includes(r))
-    const dates = dancers
+    const since = rangeStart(range)
+
+    const all = dancers
       .flatMap((d) => active.flatMap((r) => competitionsFor(d.record, r)))
       .map((c: any) => parseEventDate(c?.event?.date ?? ""))
       .filter((d): d is Date => Boolean(d))
 
+    const dates = since ? all.filter((d) => d >= since) : all
     const axis = buildAxis(dates)
+
     const out: Series[] = []
     dancers.forEach((d, i) => {
       for (const role of active) {
         if (competitionsFor(d.record, role).length === 0) continue
         out.push(
-          seriesFrom(d.record, role, axis.buckets, axis.granularity, {
-            id: String(d.id),
-            name: d.name,
-            colour: SERIES_COLOURS[i % SERIES_COLOURS.length],
-          }),
+          seriesFrom(
+            d.record,
+            role,
+            axis.buckets,
+            axis.granularity,
+            { id: String(d.id), name: d.name, colour: SERIES_COLOURS[i % SERIES_COLOURS.length] },
+            since,
+          ),
         )
       }
     })
-    return { buckets: axis.buckets, granularity: axis.granularity, series: out }
-  }, [dancers, roles, rolesWithData])
+    return {
+      buckets: axis.buckets,
+      granularity: axis.granularity,
+      series: out,
+      hiddenBefore: all.length - dates.length,
+    }
+  }, [dancers, roles, rolesWithData, range])
 
   return (
     // Solid backing — the background effect shines straight through a chart
@@ -104,8 +120,32 @@ export function Comparison({
           </h3>
           <p className="mt-1 text-sm text-muted-foreground">
             {granularity === "year" ? "By year" : "By month"} · add dancers to compare paths
+            {hiddenBefore > 0 && ` · ${hiddenBefore} earlier ${hiddenBefore === 1 ? "result" : "results"} not shown`}
           </p>
         </div>
+
+        <div className="flex flex-wrap items-center gap-4">
+          <div className="flex gap-1.5">
+            {RANGES.map((r) => {
+              const on = range === r.key
+              return (
+                <button
+                  key={r.key}
+                  type="button"
+                  onClick={() => setRange(r.key)}
+                  aria-pressed={on}
+                  className={cn(
+                    "rounded-full border px-3 py-1 font-mono text-[0.7rem] transition-colors",
+                    on
+                      ? "border-primary/50 bg-primary/10 text-primary"
+                      : "border-border text-muted-foreground hover:text-foreground",
+                  )}
+                >
+                  {r.label}
+                </button>
+              )
+            })}
+          </div>
 
         {rolesWithData.length > 1 && (
           <div className="flex gap-1.5">
@@ -134,6 +174,7 @@ export function Comparison({
             })}
           </div>
         )}
+        </div>
       </div>
 
       <Timeline buckets={buckets} series={series} granularity={granularity} />
