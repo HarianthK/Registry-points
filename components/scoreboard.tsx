@@ -21,6 +21,15 @@ type DivisionData = {
   competitions: Competition[]
 }
 
+// The registry sends "1".."5" for places and "F" for a finals appearance.
+function placement(result: string): string {
+  if (result === "F") return "Finalled"
+  const n = Number(result)
+  if (!Number.isFinite(n)) return result
+  const suffix = n === 1 ? "st" : n === 2 ? "nd" : n === 3 ? "rd" : "th"
+  return `${n}${suffix}`
+}
+
 // Highest division first — a ladder reads top down, not left to right.
 function ordered(levels: Record<string, DivisionData>) {
   return [...DIVISION_ORDER]
@@ -33,75 +42,90 @@ function Rung({
   code,
   data,
   current,
+  open,
+  lit,
+  onToggle,
 }: {
   code: DivisionCode
   data: DivisionData
   current: boolean
+  open: boolean
+  lit: boolean
+  onToggle: () => void
 }) {
-  const [open, setOpen] = useState(false)
   const progress = progressIn(code, data.total_points)
   const comps = data.competitions.length
 
   return (
     <div
       className={cn(
-        "relative rounded-lg border px-4 py-4 sm:px-6",
-        current ? "border-primary/40 bg-card" : "border-border/50 bg-card/40",
+        "relative rounded-lg border transition-colors",
+        lit ? "border-primary/40 bg-card" : "border-border/50 bg-card/40 hover:border-border",
       )}
     >
-      {/* Only the division the dancer actually stands in gets marked. */}
-      {current && <BorderTrail className="bg-primary/60" size={70} />}
+      {/* Follows what's open, so it reads as feedback rather than decoration.
+          Falls back to the dancer's own division before anything is picked. */}
+      {lit && <BorderTrail className="bg-primary/60" size={70} />}
 
-      <div className="flex items-baseline gap-4 sm:gap-6">
-        <div className="min-w-0 flex-1">
-          <p
-            className={cn(
-              "font-mono text-[0.7rem] uppercase tracking-[0.18em]",
-              current ? "text-primary" : "text-muted-foreground",
-            )}
-          >
-            {divisionName(code)}
-          </p>
-        </div>
-
-        <div className="flex items-baseline gap-1 font-mono tabular-nums">
-          <span className={cn("text-3xl sm:text-4xl", current ? "text-foreground" : "text-foreground/70")}>
-            <SlidingNumber value={data.total_points} />
+      {/* The whole rung is the control, not just the chevron. */}
+      <button
+        type="button"
+        onClick={onToggle}
+        aria-expanded={open}
+        className="w-full rounded-lg px-4 py-4 text-left sm:px-6"
+      >
+        <span className="flex items-baseline gap-4 sm:gap-6">
+          <span className="min-w-0 flex-1">
+            <span
+              className={cn(
+                "block font-mono text-[0.7rem] uppercase tracking-[0.18em]",
+                current ? "text-primary" : "text-muted-foreground",
+              )}
+            >
+              {divisionName(code)}
+              {current && <span className="ml-2 normal-case tracking-normal opacity-70">· current</span>}
+            </span>
           </span>
-          <span className="text-xs text-muted-foreground">pts</span>
-        </div>
 
-        <button
-          type="button"
-          onClick={() => setOpen((v) => !v)}
-          className="flex shrink-0 items-center gap-1.5 font-mono text-xs text-muted-foreground transition-colors hover:text-foreground"
-          aria-expanded={open}
-        >
-          <span className="tabular-nums">{comps}</span>
-          <span className="hidden sm:inline">{comps === 1 ? "comp" : "comps"}</span>
-          <ChevronDown className={cn("h-3.5 w-3.5 transition-transform", open && "rotate-180")} />
-        </button>
-      </div>
+          <span className="flex items-baseline gap-1 font-mono tabular-nums">
+            <span className={cn("text-3xl sm:text-4xl", current ? "text-foreground" : "text-foreground/70")}>
+              <SlidingNumber value={data.total_points} />
+            </span>
+            <span className="text-xs text-muted-foreground">pts</span>
+          </span>
 
-      {progress && (
-        <div className="mt-3">
-          <div className="h-1 w-full overflow-hidden rounded-full bg-border/60">
-            <div
-              className={cn("h-full rounded-full transition-[width] duration-1000 ease-out", current ? "bg-primary" : "bg-foreground/25")}
-              style={{ width: `${progress.fraction * 100}%` }}
-            />
-          </div>
-          <p className="mt-2 font-mono text-[0.7rem] text-muted-foreground">{progressSentence(progress)}</p>
-        </div>
-      )}
+          <span className="flex shrink-0 items-center gap-1.5 font-mono text-xs text-muted-foreground">
+            <span className="tabular-nums">{comps}</span>
+            <span className="hidden sm:inline">{comps === 1 ? "comp" : "comps"}</span>
+            <ChevronDown className={cn("h-3.5 w-3.5 transition-transform", open && "rotate-180")} />
+          </span>
+        </span>
+
+        {progress && (
+          <span className="mt-3 block">
+            <span className="block h-1 w-full overflow-hidden rounded-full bg-border/60">
+              <span
+                className={cn(
+                  "block h-full rounded-full transition-[width] duration-1000 ease-out",
+                  current ? "bg-primary" : "bg-foreground/25",
+                )}
+                style={{ width: `${progress.fraction * 100}%` }}
+              />
+            </span>
+            <span className="mt-2 block font-mono text-[0.7rem] text-muted-foreground">
+              {progressSentence(progress)}
+            </span>
+          </span>
+        )}
+      </button>
 
       {open && (
-        <ul className="mt-5 space-y-3 border-t border-border/50 pt-4">
+        <ul className="mx-4 space-y-3 border-t border-border/50 pb-5 pt-4 sm:mx-6">
           {[...data.competitions]
             .sort((a, b) => new Date(b.event.date).getTime() - new Date(a.event.date).getTime())
             .map((comp, i) => (
-              <li key={`${comp.event.id}-${i}`} className="flex items-baseline gap-3 text-sm">
-                <span className="w-8 shrink-0 font-mono tabular-nums text-primary">{comp.points}</span>
+              // Points sit on the right; on the left they read as a row number.
+              <li key={`${comp.event.id}-${i}`} className="flex items-baseline gap-4 text-sm">
                 <span className="min-w-0 flex-1">
                   {comp.event.url ? (
                     <a
@@ -117,8 +141,12 @@ function Rung({
                     <span className="text-foreground">{comp.event.name}</span>
                   )}
                   <span className="block font-mono text-[0.7rem] text-muted-foreground">
-                    {comp.event.date} · placed {comp.result}
+                    {placement(comp.result)} · {comp.event.date}
                   </span>
+                </span>
+                <span className="shrink-0 font-mono text-xs tabular-nums text-primary">
+                  +{comp.points}
+                  <span className="ml-1 text-muted-foreground">pts</span>
                 </span>
               </li>
             ))}
@@ -135,17 +163,25 @@ export function Scoreboard({
   levels: Record<string, DivisionData>
   currentDivision: string
 }) {
+  // One open at a time, so the glow always has a single home.
+  const [openCode, setOpenCode] = useState<DivisionCode | null>(null)
+
   return (
     <AnimatedGroup
       className="space-y-2"
       preset="blur-slide"
-      // Staggered down the ladder, so the eye travels it in order.
-      variants={{
-        container: { visible: { transition: { staggerChildren: 0.08 } } },
-      }}
+      variants={{ container: { visible: { transition: { staggerChildren: 0.08 } } } }}
     >
       {ordered(levels).map(([code, data]) => (
-        <Rung key={code} code={code} data={data} current={code === currentDivision} />
+        <Rung
+          key={code}
+          code={code}
+          data={data}
+          current={code === currentDivision}
+          open={openCode === code}
+          lit={openCode ? openCode === code : code === currentDivision}
+          onToggle={() => setOpenCode((prev) => (prev === code ? null : code))}
+        />
       ))}
     </AnimatedGroup>
   )
