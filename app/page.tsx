@@ -4,6 +4,7 @@ import type React from "react"
 import { useState, useEffect, useRef } from "react"
 import { Search, Moon, Sun } from "lucide-react"
 import { Scoreboard } from "@/components/scoreboard"
+import { ShareCard } from "@/components/share-card"
 import { TextEffect } from "@/components/motion/text-effect"
 import { divisionName } from "@/lib/divisions"
 
@@ -47,6 +48,7 @@ export default function WSDCRegistry() {
   const [error, setError] = useState("")
   const [darkMode, setDarkMode] = useState(true)
   const searchRef = useRef<HTMLDivElement>(null)
+  const lastChosen = useRef("")
 
   useEffect(() => {
     document.documentElement.classList.toggle("dark", darkMode)
@@ -68,6 +70,9 @@ export default function WSDCRegistry() {
       setSuggestions([])
       return
     }
+    // Choosing a dancer writes their name into the box, which would otherwise
+    // look like typing and immediately reopen the list over their record.
+    if (searchTerm === lastChosen.current) return
     const timer = setTimeout(async () => {
       try {
         const response = await fetch(`/api/autocomplete?q=${encodeURIComponent(searchTerm)}`)
@@ -97,7 +102,10 @@ export default function WSDCRegistry() {
   }
 
   const choose = (suggestion: AutocompleteResult) => {
-    setSearchTerm(suggestion.name.replace(/\s*\(\d+\)\s*$/, ""))
+    const name = suggestion.name.replace(/\s*\(\d+\)\s*$/, "")
+    lastChosen.current = name
+    setSearchTerm(name)
+    setSuggestions([])
     setShowSuggestions(false)
     fetchDancer(suggestion.wscid)
   }
@@ -202,12 +210,26 @@ export default function WSDCRegistry() {
               </div>
             </div>
 
-            {dances.map(([dance, levels]) => (
+            {dances.map(([dance, levels], index) => (
               <div key={dance}>
                 <h3 className="mb-4 font-mono text-xs uppercase tracking-[0.2em] text-muted-foreground">
                   {dance}
                 </h3>
                 <Scoreboard levels={levels} currentDivision={record.level.required} />
+
+                {/* Only on the primary dance — one card per record, not per section. */}
+                {index === 0 && (
+                  <div className="mt-6">
+                    <ShareCard
+                      name={`${record.dancer.first_name} ${record.dancer.last_name}`}
+                      wscid={record.dancer.wscid}
+                      role={shortRole(selectedDancer.dominate_role)}
+                      division={record.level.required}
+                      year={record.recent_year}
+                      levels={levels}
+                    />
+                  </div>
+                )}
               </div>
             ))}
 
