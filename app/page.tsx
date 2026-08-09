@@ -5,7 +5,7 @@ import { useState, useEffect, useRef } from "react"
 import { Search, Moon, Sun } from "lucide-react"
 import { Scoreboard } from "@/components/scoreboard"
 import { ShareCard } from "@/components/share-card"
-import { TextEffect } from "@/components/motion/text-effect"
+import { DancerName } from "@/components/dancer-name"
 import { divisionName } from "@/lib/divisions"
 
 type AutocompleteResult = { name: string; wscid: number }
@@ -193,14 +193,9 @@ export default function WSDCRegistry() {
         {record && !loading && (
           <section className="space-y-10">
             <div className="border-b border-border/60 pb-6">
-              <TextEffect
-                per="char"
-                preset="fade"
-                as="h2"
-                className="text-3xl font-semibold tracking-tight text-foreground sm:text-5xl"
-              >
-                {`${record.dancer.first_name} ${record.dancer.last_name}`}
-              </TextEffect>
+              <div className="text-foreground">
+                <DancerName name={`${record.dancer.first_name} ${record.dancer.last_name}`} />
+              </div>
 
               <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 font-mono text-xs uppercase tracking-[0.15em] text-muted-foreground">
                 <span className="text-primary">{shortRole(selectedDancer.dominate_role)}</span>

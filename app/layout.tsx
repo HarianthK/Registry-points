@@ -4,6 +4,7 @@ import { Inter, JetBrains_Mono } from "next/font/google"
 import { Analytics } from "@vercel/analytics/next"
 import { Suspense } from "react"
 import { WaveArcsBackground } from "@/components/wave-arcs-background"
+import { RibbonCursor } from "@/components/ribbon-cursor"
 import "./globals.css"
 
 const inter = Inter({
@@ -31,6 +32,7 @@ export default function RootLayout({
     <html lang="en">
       <body className={`font-sans ${inter.variable} ${jetbrainsMono.variable}`}>
         <WaveArcsBackground />
+        <RibbonCursor />
         <Suspense fallback={null}>{children}</Suspense>
         <Analytics />
       </body>

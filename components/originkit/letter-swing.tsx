@@ -7,7 +7,7 @@ import {
     useAnimate,
     stagger as motionStagger,
     type AnimationOptions,
-} from "framer-motion";
+} from "motion/react";
 
 const TAGS = ["h1", "h2", "h3", "h4", "h5", "h6", "p", "div", "span"] as const;
 
