@@ -1,194 +1,84 @@
-# WSDC Registry - World Swing Dance Council Points Lookup
+# Registry Points
 
-A modern, responsive web application for searching and viewing World Swing Dance Council (WSDC) registry points and competition history for registered dancers.
+Look up a West Coast Swing dancer and see how their competition points are
+going.
 
-## Features
+Live at **[registry-points.vercel.app](https://registry-points.vercel.app)**.
 
-- **Dancer Search**: Real-time autocomplete search for dancers by name
-- **Competition History**: View detailed competition results and points for each dancer
-- **Role-based Display**: Separate tracking for leaders and followers
-- **Level Organization**: Points organized by dance style and skill level (NOV, INT, ADV, ALL)
-- **Modern UI**: Beautiful, responsive design with dark/light mode toggle
-- **Real-time Data**: Live data from the official WSDC points system
+Every competitive West Coast Swing dancer has a points record with the World
+Swing Dance Council. Points decide which division you compete in, so dancers
+check them often. The official lookup works, but it hands you a wall of rows
+and leaves you to add things up yourself.
 
-## Technology Stack
+This does the adding up.
 
-- **Framework**: Next.js 14.2.32 with App Router
-- **Language**: TypeScript
-- **Styling**: Tailwind CSS with custom animations
-- **UI Components**: Radix UI primitives with custom styling
-- **Icons**: Lucide React
-- **Fonts**: Inter and JetBrains Mono
+## What you get
 
-## Prerequisites
+Type a name and you'll see:
 
-Before running this application, make sure you have the following installed:
+- **Your points in every division**, newest first, with the division you're
+  currently in lit up.
+- **How close you are to moving up.** Not just "you have 22 points" but "8
+  more and you're in Intermediate."
+- **A chart of your competitions over time**, so you can see whether you're
+  climbing steadily or had one big year.
+- **A comparison**, if you add other dancers. Everyone goes on one chart over
+  the same span of years, so you can actually see who was where and when.
+- **A card you can save**, sized for posting, with your name, division and
+  points on it.
 
-- Node.js (version 18 or higher)
-- npm or pnpm package manager
+## How the divisions work
 
-## Installation
+Points move you up a ladder: Novice, Intermediate, Advanced, then All-Star and
+Champion at the top. Each rung has a number of points you need before you may
+move up, and a higher number where you must.
 
-1. **Clone the repository** (if not already done):
+All-Star and Champion work differently — there's no published number, it's
+decided case by case. So the app shows no progress bar for those, rather than
+inventing one. If you're an All-Star, the line it shows you is about the
+nearest rung still in play, not the one you're on.
 
-   ```bash
-   git clone <repository-url>
-   cd registry-points
-   ```
+## Where the data comes from
 
-2. **Install dependencies**:
+Straight from the official WSDC registry, live, every time. Nothing is stored
+here and nothing is guessed. If the registry is down, this is down.
 
-   ```bash
-   npm install
-   ```
+Two things worth knowing:
 
-   or
+**It's fast now.** The first version took about ten seconds per lookup because
+it asked the registry for a session token before every search. It turned out
+nothing ever checked that token, so the step came out. Lookups now take about
+a seventh of a second, and repeat searches are cached for an hour to keep the
+load off the registry.
 
-   ```bash
-   pnpm install
-   ```
+**Search is forgiving.** Accents are ignored, and you can type a name in
+whatever order comes to mind — "smith john" finds John Smith just as well as
+"john smith" does.
 
-3. **Verify installation**:
-   ```bash
-   npm run build
-   ```
-
-## Running the Application
-
-### Development Mode
-
-To start the development server:
+## Running it
 
 ```bash
+npm install
 npm run dev
 ```
 
-The application will be available at `http://localhost:3000`
+Then open <http://localhost:3000>. There's nothing to configure and no API key
+to get — the registry's endpoints are public.
 
-### Production Mode
+## Built with
 
-To build and run the production version:
+Next.js, TypeScript and Tailwind. Animation by [Motion](https://motion.dev),
+with a few pieces from [motion-primitives](https://motion-primitives.com) and
+[OriginKit](https://www.originkit.dev/) copied in rather than installed.
 
-```bash
-# Build the application
-npm run build
+The dependency list is deliberately short — ten packages. An earlier version
+had fifty-three, including twenty-eight separate Radix UI packages for
+components that are a few lines of plain markup each. Removing them took a
+hundred and thirty-one packages out of the install and changed nothing on
+screen.
 
-# Start the production server
-npm start
-```
+## A note on fairness
 
-## How It Works
-
-### Architecture
-
-The application consists of:
-
-1. **Frontend**: React components with TypeScript
-2. **API Routes**: Next.js API routes for data fetching
-3. **External API**: Integration with WSDC points system
-
-### Data Flow
-
-1. **Search**: User types in the search box
-2. **Autocomplete**: API call to `/api/autocomplete` for suggestions
-3. **Dancer Selection**: User selects a dancer from suggestions
-4. **Data Fetching**: API call to `/api/dancer` for detailed information
-5. **Display**: Competition history and points are displayed
-
-### API Endpoints
-
-- `GET /api/autocomplete?q={query}` - Returns dancer suggestions based on search query
-- `POST /api/dancer` - Returns detailed dancer information including competition history
-
-### External Dependencies
-
-The application integrates with the official WSDC points system:
-
-- Autocomplete: `https://points.worldsdc.com/lookup2020/autocomplete`
-- Dancer Data: `https://points.worldsdc.com/lookup2020/find`
-
-## Project Structure
-
-```
-registry-points/
-├── app/
-│   ├── api/
-│   │   ├── autocomplete/
-│   │   │   └── route.ts          # Autocomplete API endpoint
-│   │   └── dancer/
-│   │       └── route.ts          # Dancer data API endpoint
-│   ├── globals.css               # Global styles and CSS variables
-│   ├── layout.tsx                # Root layout component
-│   ├── loading.tsx               # Loading component
-│   └── page.tsx                  # Main application page
-├── components/
-│   └── ui/                       # Reusable UI components
-├── hooks/                        # Custom React hooks
-├── lib/
-│   └── utils.ts                  # Utility functions
-├── public/                       # Static assets
-├── next.config.mjs               # Next.js configuration
-├── package.json                  # Dependencies and scripts
-├── tsconfig.json                 # TypeScript configuration
-└── README.md                     # This file
-```
-
-## Available Scripts
-
-- `npm run dev` - Start development server
-- `npm run build` - Build for production
-- `npm run start` - Start production server
-- `npm run lint` - Run ESLint
-
-## Configuration
-
-### Environment Variables
-
-No environment variables are required for basic functionality. The application uses public APIs from the WSDC points system.
-
-### Customization
-
-- **Styling**: Modify `app/globals.css` for global styles
-- **Components**: Customize UI components in `components/ui/`
-- **API**: Modify API routes in `app/api/` for different data sources
-
-## Troubleshooting
-
-### Common Issues
-
-1. **Build Errors**: Ensure all dependencies are installed with `npm install`
-2. **TypeScript Errors**: Check that `next-env.d.ts` exists and TypeScript is properly configured
-3. **API Errors**: Verify network connectivity and that WSDC APIs are accessible
-
-### Development Tips
-
-- Use `npm run build` to check for build errors before deployment
-- Check browser console for client-side errors
-- Use Next.js development tools for debugging
-
-## Contributing
-
-1. Fork the repository
-2. Create a feature branch
-3. Make your changes
-4. Test thoroughly
-5. Submit a pull request
-
-## License
-
-This project is for educational and informational purposes. Please respect the WSDC data usage policies.
-
-## Support
-
-For issues or questions:
-
-1. Check the troubleshooting section above
-2. Review the Next.js documentation
-3. Check the WSDC points system status
-
-## Acknowledgments
-
-- World Swing Dance Council for providing the points data API
-- Next.js team for the excellent framework
-- Radix UI for accessible component primitives
-- Tailwind CSS for the utility-first styling approach
+This reads a public registry and shows you your own numbers more clearly. It
+doesn't scrape in bulk, store anything, or pretend to be an official source.
+Points shown here are whatever the WSDC registry says at the moment you look.
