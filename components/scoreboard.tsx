@@ -6,6 +6,7 @@ import { AnimatedGroup } from "@/components/motion/animated-group"
 import { BorderTrail } from "@/components/motion/border-trail"
 import { SlidingNumber } from "@/components/motion/sliding-number"
 import { DIVISION_ORDER, divisionName, progressIn, progressSentence, type DivisionCode } from "@/lib/divisions"
+import { paceSentence, paceToNext } from "@/lib/pace"
 import { cn } from "@/lib/utils"
 
 type Competition = {
@@ -45,6 +46,8 @@ function Rung({
   open,
   lit,
   onToggle,
+  record,
+  role,
 }: {
   code: DivisionCode
   data: DivisionData
@@ -52,8 +55,16 @@ function Rung({
   open: boolean
   lit: boolean
   onToggle: () => void
+  record: unknown
+  role: string
 }) {
   const progress = progressIn(code, data.total_points)
+  // Only worth showing on the division you are actually in. On the ones below,
+  // how fast you are moving is a question nobody is asking.
+  // The registry says "Leader"/"Follower" with a capital, so a strict compare
+  // would quietly file every follower under leader and read the wrong history.
+  const side = role.toLowerCase().includes("follow") ? "follower" : "leader"
+  const pace = current ? paceToNext(record, side, code, data.total_points) : null
   const comps = data.competitions.length
 
   return (
@@ -115,6 +126,11 @@ function Rung({
             <span className="mt-2 block font-mono text-[0.7rem] text-muted-foreground">
               {progressSentence(progress)}
             </span>
+            {pace && (
+              <span className="mt-1 block font-mono text-[0.7rem] text-muted-foreground/70">
+                {paceSentence(pace)}
+              </span>
+            )}
           </span>
         )}
       </button>
@@ -159,9 +175,15 @@ function Rung({
 export function Scoreboard({
   levels,
   currentDivision,
+  record,
+  role,
 }: {
   levels: Record<string, DivisionData>
   currentDivision: string
+  // The whole record, because working out a rate needs the dates on each
+  // competition, not just the totals shown on the rungs.
+  record: unknown
+  role: string
 }) {
   // One open at a time, so the glow always has a single home.
   const [openCode, setOpenCode] = useState<DivisionCode | null>(null)
@@ -181,6 +203,8 @@ export function Scoreboard({
           open={openCode === code}
           lit={openCode ? openCode === code : code === currentDivision}
           onToggle={() => setOpenCode((prev) => (prev === code ? null : code))}
+          record={record}
+          role={role}
         />
       ))}
     </AnimatedGroup>

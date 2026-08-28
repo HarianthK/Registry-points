@@ -236,7 +236,12 @@ export default function WSDCRegistry() {
                 <h3 className="mb-4 font-mono text-xs uppercase tracking-[0.2em] text-muted-foreground">
                   {dance}
                 </h3>
-                <Scoreboard levels={levels} currentDivision={record.level.required} />
+                <Scoreboard
+                  levels={levels}
+                  currentDivision={record.level.required}
+                  record={record}
+                  role={shortRole(selectedDancer.dominate_role)}
+                />
 
                 {/* Only on the primary dance — one card per record, not per section. */}
                 {index === 0 && (
