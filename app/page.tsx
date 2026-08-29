@@ -240,7 +240,6 @@ export default function WSDCRegistry() {
                   levels={levels}
                   currentDivision={record.level.required}
                   record={record}
-                  role={shortRole(selectedDancer.dominate_role)}
                 />
 
                 {/* Only on the primary dance — one card per record, not per section. */}

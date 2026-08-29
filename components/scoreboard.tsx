@@ -47,7 +47,6 @@ function Rung({
   lit,
   onToggle,
   record,
-  role,
 }: {
   code: DivisionCode
   data: DivisionData
@@ -56,15 +55,11 @@ function Rung({
   lit: boolean
   onToggle: () => void
   record: unknown
-  role: string
 }) {
   const progress = progressIn(code, data.total_points)
   // Only worth showing on the division you are actually in. On the ones below,
   // how fast you are moving is a question nobody is asking.
-  // The registry says "Leader"/"Follower" with a capital, so a strict compare
-  // would quietly file every follower under leader and read the wrong history.
-  const side = role.toLowerCase().includes("follow") ? "follower" : "leader"
-  const pace = current ? paceToNext(record, side, code, data.total_points) : null
+  const pace = current ? paceToNext(record, code, data.total_points) : null
   const comps = data.competitions.length
 
   return (
@@ -176,14 +171,12 @@ export function Scoreboard({
   levels,
   currentDivision,
   record,
-  role,
 }: {
   levels: Record<string, DivisionData>
   currentDivision: string
-  // The whole record, because working out a rate needs the dates on each
-  // competition, not just the totals shown on the rungs.
+  // One role's slice of the record, because working out a rate needs the dates
+  // on each competition, not just the totals shown on the rungs.
   record: unknown
-  role: string
 }) {
   // One open at a time, so the glow always has a single home.
   const [openCode, setOpenCode] = useState<DivisionCode | null>(null)
@@ -204,7 +197,6 @@ export function Scoreboard({
           lit={openCode ? openCode === code : code === currentDivision}
           onToggle={() => setOpenCode((prev) => (prev === code ? null : code))}
           record={record}
-          role={role}
         />
       ))}
     </AnimatedGroup>

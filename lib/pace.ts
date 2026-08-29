@@ -1,5 +1,5 @@
 import { DIVISIONS, progressIn, type DivisionCode } from "@/lib/divisions"
-import { competitionsFor, parseEventDate, type Role } from "@/lib/timeline"
+import { parseEventDate } from "@/lib/timeline"
 
 // How far back to read someone's rate from. A year is too short — a dancer who
 // happened to miss one event looks stalled — and everything is too long, since
@@ -23,9 +23,23 @@ export type Pace = {
  * too few events to have a rate, no published threshold to aim at, or already
  * past it.
  */
+// The scoreboard is handed one role's slice of the record, which holds
+// placements directly. The timeline's helper wants the whole record and reaches
+// in by role, so it finds nothing here.
+function competitionsIn(side: unknown): { points?: number; event?: { date?: string } }[] {
+  const placements = (side as Record<string, any>)?.placements
+  if (!placements) return []
+  const out: { points?: number; event?: { date?: string } }[] = []
+  for (const divisions of Object.values(placements as Record<string, any>)) {
+    for (const division of Object.values(divisions as Record<string, any>)) {
+      for (const comp of division?.competitions ?? []) out.push(comp)
+    }
+  }
+  return out
+}
+
 export function paceToNext(
-  record: unknown,
-  role: Role,
+  side: unknown,
   code: DivisionCode,
   points: number,
   now = new Date(),
@@ -46,7 +60,7 @@ export function paceToNext(
   let competitions = 0
   let earliest: Date | null = null
 
-  for (const comp of competitionsFor(record, role)) {
+  for (const comp of competitionsIn(side)) {
     const date = parseEventDate(comp.event?.date ?? "")
     if (!date || date < cutoff || date > now) continue
     earned += Number(comp.points) || 0
@@ -80,7 +94,9 @@ export function paceSentence(pace: Pace): string {
   if (monthsToGo <= 2) return `At ${rate}, ${nextName} is a couple of months away.`
   if (monthsToGo < 12) return `At ${rate}, that is roughly ${monthsToGo} months to ${nextName}.`
   if (monthsToGo < 24) return `At ${rate}, ${nextName} is about a year and a half off.`
+  if (monthsToGo < 48) return `At ${rate}, ${nextName} is ${Math.round(monthsToGo / 12)} or so years away.`
 
-  const years = Math.round(monthsToGo / 12)
-  return `At ${rate}, ${nextName} is ${years} or so years away.`
+  // Beyond about four years the number is arithmetic rather than a forecast:
+  // two years of results cannot say anything useful about 2032.
+  return `At ${rate}, ${nextName} is a long way off yet.`
 }
